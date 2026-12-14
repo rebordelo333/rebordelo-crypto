@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REBORDELO CRYPTO</title>
+<style>
+body {
+  margin: 0;
+  padding: 24px;
+  background: #0b1020;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+main {
+  max-width: 600px;
+  margin: auto;
+}
+h1 { color: #58d68d; }
+.card {
+  background: #19243a;
+  border-radius: 16px;
+  padding: 20px;
+  margin: 16px 0;
+}
+.valor {
+  font-size: 28px;
+  font-weight: bold;
+}
+.muted { color: #aab5c7; }
+button {
+  background: #58d68d;
+  border: 0;
+  border-radius: 10px;
+  padding: 13px 20px;
+  font-weight: bold;
+  font-size: 16px;
+}
+</style>
+</head>
+<body>
+<main>
+<h1>REBORDELO CRYPTO</h1>
+<p class="muted">Minha carteira simulada</p>
+
+<div class="card">
+  <p class="muted">Patrimônio total</p>
+  <div class="valor" id="total">Carregando...</div>
+  <p id="resultado">Buscando cotações...</p>
+  <p class="muted">Investimento inicial: R$ 40.000,00</p>
+</div>
+
+<div class="card">
+  <h2>₿ Bitcoin</h2>
+  <p>Cotação: <strong id="btcPreco">—</strong></p>
+  <p>Quantidade: <strong id="btcQtd">—</strong></p>
+  <p>Valor atual: <strong id="btcValor">—</strong></p>
+  <p>Resultado: <strong id="btcLucro">—</strong></p>
+</div>
+
+<div class="card">
+  <h2>◎ Solana</h2>
+  <p>Cotação: <strong id="solPreco">—</strong></p>
+  <p>Quantidade: <strong id="solQtd">—</strong></p>
+  <p>Valor atual: <strong id="solValor">—</strong></p>
+  <p>Resultado: <strong id="solLucro">—</strong></p>
+</div>
+
+<button onclick="atualizar()">Atualizar cotações</button>
+<p class="muted" id="status">Aguardando...</p>
+<p class="muted">Carteira fictícia. Nenhuma compra real é realizada.</p>
+</main>
+
+<script>
+const dinheiro = n =>
+  n.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL"
+  });
+
+let carteira = null;
+
+async function atualizar() {
+  const status = document.getElementById("status");
+  status.textContent = "Atualizando...";
+
+  try {
+    const resposta = await fetch(
+      "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,solana&vs_currencies=brl"
+    );
+
+    if (!resposta.ok) throw new Error("Cotação indisponível");
+
+    const dados = await resposta.json();
+    const btc = dados.bitcoin.brl;
+    const sol = dados.solana.brl;
+
+    if (!carteira) {
+      carteira = {
+        btc: 20000 / btc,
+        sol: 20000 / sol
+      };
+    }
+
+    const valorBtc = carteira.btc * btc;
+    const valorSol = carteira.sol * sol;
+    const total = valorBtc + valorSol;
+
+    document.getElementById("total").textContent =
+      dinheiro(total);
+
+    const lucro = total - 40000;
+    document.getElementById("resultado").textContent =
+      (lucro >= 0 ? "Lucro: +" : "Prejuízo: ") +
+      dinheiro(lucro);
+
+    document.getElementById("btcPreco").textContent =
+      dinheiro(btc);
+    document.getElementById("solPreco").textContent =
+      dinheiro(sol);
+
+    document.getElementById("btcQtd").textContent =
+      carteira.btc.toFixed(8) + " BTC";
+    document.getElementById("solQtd").textContent =
+      carteira.sol.toFixed(8) + " SOL";
+
+    document.getElementById("btcValor").textContent =
+      dinheiro(valorBtc);
+    document.getElementById("solValor").textContent =
+      dinheiro(valorSol);
+
+    document.getElementById("btcLucro").textContent =
+      dinheiro(valorBtc - 20000);
+    document.getElementById("solLucro").textContent =
+      dinheiro(valorSol - 20000);
+
+    status.textContent =
+      "Última atualização: " +
+      new Date().toLocaleTimeString("pt-BR");
+  } catch (erro) {
+    status.textContent =
+      "Não foi possível atualizar. Tente novamente.";
+  }
+}
+
+atualizar();
+setInterval(atualizar, 60000);
+</script>
+</body>
+</html>
